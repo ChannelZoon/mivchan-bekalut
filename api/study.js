@@ -45,7 +45,9 @@ ${history}
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
           contents: [{ parts }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 4000 }
+          generationConfig: mode === "chat"
+            ? { temperature: 0.4, maxOutputTokens: 2000 }
+            : { temperature: 0.4, maxOutputTokens: 12000, responseMimeType: "application/json" }
         })
       }
     );
@@ -54,7 +56,9 @@ ${history}
     const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n").trim();
     if (!text) return res.status(502).json({ error: "Empty AI response" });
     if (mode === "chat") return res.status(200).json({ answer: text });
-    const jsonText = text.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim();
+    let jsonText = text.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim();
+    const start = jsonText.indexOf("{"), end = jsonText.lastIndexOf("}");
+    if (start > 0 || (end >= 0 && end < jsonText.length - 1)) jsonText = jsonText.slice(start, end + 1);
     try {
       const parsed = JSON.parse(jsonText);
       return res.status(200).json(parsed);
