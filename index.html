@@ -107,6 +107,7 @@ footer{text-align:center;color:#8494b5;font-size:13px;margin-top:8px}
 <h2 class="center">סיימת את התרגול</h2>
 <div class="score" id="finalScore"></div>
 <p class="muted center" id="finalText"></p>
+<button class="btn hidden" id="mistakesBtn">חזרה על הטעויות</button>
 <button class="btn" id="againBtn">עוד סבב שאלות מאותו חומר</button>
 <button class="btn ghost" id="shareBtn">שיתוף בוואטסאפ</button>
 <button class="btn ghost" id="newBtn">חומר חדש</button>
@@ -139,7 +140,7 @@ footer{text-align:center;color:#8494b5;font-size:13px;margin-top:8px}
 </div>
 
 <script>
-var state={images:[],mime:"image/jpeg",material:"",questions:[],flashcards:[],flashIdx:0,flashBack:false,idx:0,sel:-1,score:0,checked:false,history:"",subject:"",difficulty:"בינוני"};
+var state={images:[],mime:"image/jpeg",material:"",questions:[],flashcards:[],flashIdx:0,flashBack:false,idx:0,sel:-1,score:0,checked:false,history:"",subject:"",difficulty:"בינוני",mistakes:[]};
 var $=function(id){return document.getElementById(id)};
 $("uploadBox").onclick=function(){$("fileInput").click()};
 $("fileInput").onchange=function(){
@@ -170,7 +171,7 @@ async function loadQuestions(){
     var r=await fetch("/api/study",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"questions",images:state.images,mime:state.mime,subject:$("subject").value,count:$("count").value,difficulty:$("difficulty").value})});
     var d=await r.json();
     if(!r.ok||d.error||!d.questions||!d.questions.length){showErr(d.error||"משהו השתבש, נסה שוב בעוד רגע.");return}
-    state.material=d.material||"";state.questions=d.questions;state.flashcards=d.flashcards||[];state.subject=$("subject").value;state.difficulty=$("difficulty").value;state.idx=0;state.score=0;state.history="";
+    state.material=d.material||"";state.questions=d.questions;state.flashcards=d.flashcards||[];state.subject=$("subject").value;state.difficulty=$("difficulty").value;state.idx=0;state.score=0;state.history="";state.mistakes=[];
     saveHistory();
     $("startCard").classList.add("hidden");$("doneCard").classList.add("hidden");
     if(state.material){$("summaryText").textContent=state.material;$("summaryCard").classList.remove("hidden")}
@@ -217,7 +218,7 @@ $("checkBtn").onclick=async function(){
     }catch(e){fb="לא הצלחתי לבדוק, נסה שוב.";state.checked=false}
     $("checkBtn").disabled=false;$("checkBtn").textContent="בדיקת תשובה";
     if(!state.checked)return;
-    if(ok)state.score++;
+    if(ok)state.score++;else state.mistakes.push(q0);
     $("qScore").textContent="נכונות: "+state.score;
     var ex0=$("qExplain");ex0.innerHTML="";
     var sp=document.createElement("div");sp.textContent=(ok?"נכון! ":"לא בדיוק. ")+fb+" התשובה הנכונה: "+(q0.answer||"")+" "+(q0.explain||"");ex0.appendChild(sp);
@@ -236,7 +237,7 @@ $("checkBtn").onclick=async function(){
     if(j===q.correct)x.classList.add("right");
     else if(j===state.sel)x.classList.add("wrong");
   });
-  if(state.sel===q.correct)state.score++;
+  if(state.sel===q.correct)state.score++;else state.mistakes.push(q);
   $("qScore").textContent="נכונות: "+state.score;
   var ex=$("qExplain");
   ex.innerHTML="";var sp2=document.createElement("div");sp2.textContent=(state.sel===q.correct?"נכון! ":"לא נכון. ")+(q.explain||"");ex.appendChild(sp2);
@@ -253,6 +254,8 @@ $("nextBtn").onclick=function(){
   var total=state.questions.length,pct=Math.round(state.score/total*100);
   $("finalScore").textContent=pct;
   $("finalText").textContent="ענית נכון על "+state.score+" מתוך "+total+" שאלות."+(pct>=90?" מעולה, אתה מוכן למבחן!":pct>=70?" יפה מאוד, עוד קצת חזרה ואתה שם.":pct>=50?" התחלה טובה, עבור על הסיכום ונסה עוד סבב.":" לא נורא, קרא את הסיכום, שאל את ה-AI ונסה שוב.");
+  $("mistakesBtn").classList.toggle("hidden",!state.mistakes.length);
+  if(state.mistakes.length)$("mistakesBtn").textContent="חזרה על הטעויות ("+state.mistakes.length+")";
   $("doneCard").classList.remove("hidden");
   window.scrollTo({top:0,behavior:"smooth"});
 };
@@ -269,6 +272,12 @@ async function sendChat(){
     state.history+=("תלמיד: "+text+"\nמורה: "+cd.textContent+"\n").slice(-6000);
   }catch(e){wait.textContent="אין חיבור לשרת, נסה שוב."}
 }
+$("mistakesBtn").onclick=function(){
+  if(!state.mistakes.length)return;
+  state.questions=state.mistakes;state.mistakes=[];state.idx=0;state.score=0;
+  $("doneCard").classList.add("hidden");$("quizCard").classList.remove("hidden");
+  renderQ();window.scrollTo({top:0,behavior:"smooth"});
+};
 $("shareBtn").onclick=function(){
   var total=state.questions.length,pct=total?Math.round(state.score/total*100):0;
   var text="למדתי למבחן עם מבחן בקלות וקיבלתי "+pct+" ("+state.score+" מתוך "+total+")! נסו גם: https://mivchan-bekalut.vercel.app";
@@ -299,7 +308,7 @@ function loadHistory(){
     var b=document.createElement("button");b.className="hist";
     b.textContent=item.date+" · "+item.subject+" · "+item.difficulty+" · "+item.questions.length+" שאלות";
     b.onclick=function(){
-      state.material=item.material;state.questions=item.questions;state.flashcards=item.flashcards||[];state.subject=item.subject;state.difficulty=item.difficulty;state.idx=0;state.score=0;state.history="";
+      state.material=item.material;state.questions=item.questions;state.flashcards=item.flashcards||[];state.subject=item.subject;state.difficulty=item.difficulty;state.idx=0;state.score=0;state.history="";state.mistakes=[];
       $("startCard").classList.add("hidden");$("historyCard").classList.add("hidden");$("doneCard").classList.add("hidden");
       if(state.material){$("summaryText").textContent=state.material;$("summaryCard").classList.remove("hidden")}
       $("chatCard").classList.remove("hidden");$("chatBox").innerHTML="";
