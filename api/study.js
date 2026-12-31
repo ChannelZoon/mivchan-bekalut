@@ -47,7 +47,7 @@ ${history}
           contents: [{ parts }],
           generationConfig: mode === "chat"
             ? { temperature: 0.4, maxOutputTokens: 2000 }
-            : { temperature: 0.4, maxOutputTokens: 12000, responseMimeType: "application/json" }
+            : { temperature: 0.4, maxOutputTokens: 16000, responseMimeType: "application/json", responseSchema: { type: "OBJECT", properties: { material: { type: "STRING" }, error: { type: "STRING" }, questions: { type: "ARRAY", items: { type: "OBJECT", properties: { q: { type: "STRING" }, options: { type: "ARRAY", items: { type: "STRING" } }, correct: { type: "INTEGER" }, explain: { type: "STRING" } }, required: ["q", "options", "correct", "explain"] } } }, required: ["material", "questions"] } }
         })
       }
     );
