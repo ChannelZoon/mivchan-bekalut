@@ -63,7 +63,7 @@ ${history}
       const parsed = JSON.parse(jsonText);
       return res.status(200).json(parsed);
     } catch {
-      return res.status(502).json({ error: "AI returned invalid format" });
+      return res.status(502).json({ error: "AI returned invalid format", detail: text.slice(0, 300) });
     }
   } catch (e) {
     return res.status(502).json({ error: "AI request failed", detail: String(e && e.message || e).slice(0, 300) });
