@@ -1,6 +1,6 @@
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
-  const key = process.env.GEMINI_API_KEY;
+  const key = String(process.env.GEMINI_API_KEY || "").trim();
   if (!key) return res.status(503).json({ error: "AI is not configured yet" });
 
   const mode = String(req.body?.mode || "questions");
@@ -61,7 +61,7 @@ ${history}
     } catch {
       return res.status(502).json({ error: "AI returned invalid format" });
     }
-  } catch {
-    return res.status(502).json({ error: "AI request failed" });
+  } catch (e) {
+    return res.status(502).json({ error: "AI request failed", detail: String(e && e.message || e).slice(0, 300) });
   }
 }
