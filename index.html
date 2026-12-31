@@ -22,7 +22,7 @@ h2{font-size:21px;font-weight:800;margin-bottom:8px}
 .upload .big{font-size:17px;font-weight:700;margin-bottom:6px}
 .upload img{max-width:100%;max-height:300px;border-radius:12px;margin-top:10px}
 label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
-input[type=text],select{width:100%;padding:13px 14px;border:1.5px solid #d4def2;border-radius:13px;font-size:16px;background:#fff;font-family:inherit}
+input[type=text],textarea,select{width:100%;padding:13px 14px;border:1.5px solid #d4def2;border-radius:13px;font-size:16px;background:#fff;font-family:inherit}
 input:focus,select:focus{outline:none;border-color:#2563eb}
 .btn{display:block;width:100%;padding:16px;border:none;border-radius:15px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;font-size:18px;font-weight:800;cursor:pointer;font-family:inherit;margin-top:18px;box-shadow:0 6px 16px rgba(37,99,235,.3)}
 .btn:active{transform:scale(.99)}
@@ -51,6 +51,13 @@ input:focus,select:focus{outline:none;border-color:#2563eb}
 .chatrow button{flex:none;width:52px;border:none;border-radius:13px;background:#2563eb;color:#fff;font-size:20px;cursor:pointer}
 .err{background:#fef2f2;color:#b91c1c;border-radius:13px;padding:13px 15px;font-size:15px;margin-top:14px;line-height:1.55}
 .hidden{display:none}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:12px}
+.flash{min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px;font-weight:700;line-height:1.5;background:#f5f8ff;border:1.5px solid #d4def2;border-radius:16px;padding:20px;cursor:pointer}
+.rowbtns{display:flex;gap:8px;margin-top:12px}
+.rowbtns button{flex:1;padding:12px;border:none;border-radius:13px;background:#eef3fb;color:#1d4ed8;font-weight:800;font-family:inherit;cursor:pointer}
+.hist{width:100%;text-align:right;padding:13px;border:1.5px solid #d4def2;border-radius:13px;background:#fff;font-family:inherit;font-size:15px;cursor:pointer;margin-bottom:9px}
+.speak{border:none;background:#eef3fb;color:#1d4ed8;border-radius:10px;padding:7px 12px;font-weight:800;font-family:inherit;cursor:pointer;margin-top:10px}
 footer{text-align:center;color:#8494b5;font-size:13px;margin-top:8px}
 </style>
 </head>
@@ -65,17 +72,24 @@ footer{text-align:center;color:#8494b5;font-size:13px;margin-top:8px}
 <h2>העלה תמונה של החומר למבחן</h2>
 <p class="muted">צלם עמוד מהחוברת, סיכום או דף עבודה — וה-AI יקרא אותו, ייצור לך שאלות תרגול וילמד איתך עד שתדע הכול.</p>
 <div class="upload" id="uploadBox">
-<div class="big">צלם או בחר תמונה מהמכשיר</div>
-<div class="muted">תמונה ברורה של החומר</div>
-<img id="preview" class="hidden" alt="">
+<div class="big">צלם או בחר תמונות מהמכשיר</div>
+<div class="muted">אפשר כמה עמודים ביחד, עד 6 תמונות</div>
+<div class="thumbs" id="thumbs"></div>
 </div>
-<input type="file" id="fileInput" accept="image/*" class="hidden">
+<input type="file" id="fileInput" accept="image/*" multiple class="hidden">
 <label for="subject">מקצוע (לא חובה)</label>
 <input type="text" id="subject" placeholder="למשל: תנ״ך, היסטוריה, ביולוגיה">
 <label for="count">כמה שאלות?</label>
 <select id="count"><option value="5">5 שאלות</option><option value="10" selected>10 שאלות</option><option value="15">15 שאלות</option><option value="20">20 שאלות</option></select>
+<label for="difficulty">רמת קושי</label>
+<select id="difficulty"><option>קל</option><option selected>בינוני</option><option>קשה</option></select>
 <button class="btn" id="startBtn">צור לי שאלות מהחומר</button>
 <div class="err hidden" id="startErr"></div>
+</section>
+
+<section class="card hidden" id="historyCard">
+<h2>מבחנים קודמים</h2>
+<div id="historyList"></div>
 </section>
 
 <section class="card hidden" id="quizCard">
@@ -83,6 +97,7 @@ footer{text-align:center;color:#8494b5;font-size:13px;margin-top:8px}
 <div class="progress"><div id="qBar" style="width:0%"></div></div>
 <div class="qtext" id="qText"></div>
 <div id="qOpts"></div>
+<textarea id="openAns" class="hidden" rows="3" placeholder="כתוב כאן את התשובה שלך..."></textarea>
 <div class="explain hidden" id="qExplain"></div>
 <button class="btn" id="checkBtn">בדיקת תשובה</button>
 <button class="btn hidden" id="nextBtn">השאלה הבאה</button>
@@ -93,12 +108,21 @@ footer{text-align:center;color:#8494b5;font-size:13px;margin-top:8px}
 <div class="score" id="finalScore"></div>
 <p class="muted center" id="finalText"></p>
 <button class="btn" id="againBtn">עוד סבב שאלות מאותו חומר</button>
+<button class="btn ghost" id="shareBtn">שיתוף בוואטסאפ</button>
 <button class="btn ghost" id="newBtn">חומר חדש</button>
 </section>
 
 <section class="card hidden" id="summaryCard">
 <h2>סיכום החומר</h2>
 <div class="summary" id="summaryText"></div>
+</section>
+
+<section class="card hidden" id="flashCard">
+<h2>כרטיסיות זיכרון</h2>
+<p class="muted" style="margin-bottom:12px">לחץ על הכרטיסייה כדי להפוך אותה.</p>
+<div class="flash" id="flashBox"></div>
+<div class="rowbtns"><button id="flashPrev">הקודמת</button><button id="flashSpeak">הקראה</button><button id="flashNext">הבאה</button></div>
+<div class="muted center" id="flashPos" style="margin-top:10px"></div>
 </section>
 
 <section class="card hidden" id="chatCard">
@@ -115,37 +139,43 @@ footer{text-align:center;color:#8494b5;font-size:13px;margin-top:8px}
 </div>
 
 <script>
-var state={image:"",mime:"image/jpeg",material:"",questions:[],idx:0,sel:-1,score:0,checked:false,history:""};
+var state={images:[],mime:"image/jpeg",material:"",questions:[],flashcards:[],flashIdx:0,flashBack:false,idx:0,sel:-1,score:0,checked:false,history:"",subject:"",difficulty:"בינוני"};
 var $=function(id){return document.getElementById(id)};
 $("uploadBox").onclick=function(){$("fileInput").click()};
 $("fileInput").onchange=function(){
-  var f=this.files[0]; if(!f)return;
-  var img=new Image();
-  img.onload=function(){
-    var max=1400,scale=Math.min(1,max/Math.max(img.width,img.height));
-    var c=document.createElement("canvas");
-    c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
-    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-    var url=c.toDataURL("image/jpeg",0.85);
-    state.image=url.split(",")[1];state.mime="image/jpeg";
-    $("preview").src=url;$("preview").classList.remove("hidden");
-    URL.revokeObjectURL(img.src);
-  };
-  img.src=URL.createObjectURL(f);
+  var files=Array.prototype.slice.call(this.files).slice(0,6); if(!files.length)return;
+  state.images=[];$("thumbs").innerHTML="";
+  files.forEach(function(f){
+    var img=new Image();
+    img.onload=function(){
+      var max=1400,scale=Math.min(1,max/Math.max(img.width,img.height));
+      var c=document.createElement("canvas");
+      c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      var url=c.toDataURL("image/jpeg",0.85);
+      state.images.push(url.split(",")[1]);
+      var t=document.createElement("img");t.src=url;$("thumbs").appendChild(t);
+      URL.revokeObjectURL(img.src);
+    };
+    img.src=URL.createObjectURL(f);
+  });
 };
+function speak(text){try{var u=new SpeechSynthesisUtterance(text);u.lang="he-IL";speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 function showErr(t){var e=$("startErr");e.textContent=t;e.classList.remove("hidden")}
 async function loadQuestions(){
-  if(!state.image){showErr("קודם העלה תמונה של החומר.");return}
+  if(!state.images.length){showErr("קודם העלה תמונה של החומר.");return}
   $("startErr").classList.add("hidden");
   var btn=$("startBtn");btn.disabled=true;btn.textContent="ה-AI קורא את החומר ומכין שאלות...";
   try{
-    var r=await fetch("/api/study",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"questions",image:state.image,mime:state.mime,subject:$("subject").value,count:$("count").value})});
+    var r=await fetch("/api/study",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"questions",images:state.images,mime:state.mime,subject:$("subject").value,count:$("count").value,difficulty:$("difficulty").value})});
     var d=await r.json();
     if(!r.ok||d.error||!d.questions||!d.questions.length){showErr(d.error||"משהו השתבש, נסה שוב בעוד רגע.");return}
-    state.material=d.material||"";state.questions=d.questions;state.idx=0;state.score=0;state.history="";
+    state.material=d.material||"";state.questions=d.questions;state.flashcards=d.flashcards||[];state.subject=$("subject").value;state.difficulty=$("difficulty").value;state.idx=0;state.score=0;state.history="";
+    saveHistory();
     $("startCard").classList.add("hidden");$("doneCard").classList.add("hidden");
     if(state.material){$("summaryText").textContent=state.material;$("summaryCard").classList.remove("hidden")}
     $("chatCard").classList.remove("hidden");$("chatBox").innerHTML="";
+    if(state.flashcards.length){state.flashIdx=0;state.flashBack=false;$("flashCard").classList.remove("hidden");renderFlash()}
     $("quizCard").classList.remove("hidden");
     renderQ();
     window.scrollTo({top:0,behavior:"smooth"});
@@ -165,7 +195,8 @@ function renderQ(){
   $("qExplain").classList.add("hidden");
   $("checkBtn").classList.remove("hidden");$("nextBtn").classList.add("hidden");
   var box=$("qOpts");box.innerHTML="";
-  q.options.forEach(function(o,i){
+  $("openAns").classList.toggle("hidden",q.type!=="open");$("openAns").value="";
+  (q.options||[]).forEach(function(o,i){
     var b=document.createElement("button");b.className="opt";
     b.innerHTML='<span class="letter">'+letters[i]+'</span><span></span>';
     b.children[1].textContent=o;
@@ -174,7 +205,29 @@ function renderQ(){
     box.appendChild(b);
   });
 }
-$("checkBtn").onclick=function(){
+$("checkBtn").onclick=async function(){
+  var q0=state.questions[state.idx];
+  if(q0.type==="open"){
+    var ans=$("openAns").value.trim();if(!ans||state.checked)return;
+    state.checked=true;$("checkBtn").disabled=true;$("checkBtn").textContent="בודק...";
+    var ok=false,fb="";
+    try{
+      var r=await fetch("/api/study",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"check",openQuestion:q0.q,expected:q0.answer||q0.explain||"",openAnswer:ans})});
+      var d=await r.json();ok=!!d.correct;fb=d.feedback||"";
+    }catch(e){fb="לא הצלחתי לבדוק, נסה שוב.";state.checked=false}
+    $("checkBtn").disabled=false;$("checkBtn").textContent="בדיקת תשובה";
+    if(!state.checked)return;
+    if(ok)state.score++;
+    $("qScore").textContent="נכונות: "+state.score;
+    var ex0=$("qExplain");ex0.innerHTML="";
+    var sp=document.createElement("div");sp.textContent=(ok?"נכון! ":"לא בדיוק. ")+fb+" התשובה הנכונה: "+(q0.answer||"")+" "+(q0.explain||"");ex0.appendChild(sp);
+    var sb=document.createElement("button");sb.className="speak";sb.textContent="הקראת ההסבר";sb.onclick=function(){speak(sp.textContent)};ex0.appendChild(sb);
+    ex0.classList.remove("hidden");
+    $("checkBtn").classList.add("hidden");
+    var nb0=$("nextBtn");nb0.classList.remove("hidden");
+    nb0.textContent=state.idx+1<state.questions.length?"השאלה הבאה":"לסיום וציון";
+    return;
+  }
   if(state.sel<0)return;
   var q=state.questions[state.idx];state.checked=true;
   var box=$("qOpts");
@@ -186,7 +239,8 @@ $("checkBtn").onclick=function(){
   if(state.sel===q.correct)state.score++;
   $("qScore").textContent="נכונות: "+state.score;
   var ex=$("qExplain");
-  ex.textContent=(state.sel===q.correct?"נכון! ":"לא נכון. ")+(q.explain||"");
+  ex.innerHTML="";var sp2=document.createElement("div");sp2.textContent=(state.sel===q.correct?"נכון! ":"לא נכון. ")+(q.explain||"");ex.appendChild(sp2);
+  var sb2=document.createElement("button");sb2.className="speak";sb2.textContent="הקראת ההסבר";sb2.onclick=function(){speak(sp2.textContent)};ex.appendChild(sb2);
   ex.classList.remove("hidden");
   $("checkBtn").classList.add("hidden");
   var nb=$("nextBtn");nb.classList.remove("hidden");
@@ -210,10 +264,52 @@ async function sendChat(){
   try{
     var r=await fetch("/api/study",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mode:"chat",material:state.material,question:text,history:state.history})});
     var d=await r.json();
-    wait.textContent=d.answer||"משהו השתבש, נסה שוב.";
-    state.history+=("תלמיד: "+text+"\nמורה: "+wait.textContent+"\n").slice(-6000);
+    wait.innerHTML="";var cd=document.createElement("div");cd.textContent=d.answer||"משהו השתבש, נסה שוב.";wait.appendChild(cd);
+    var cs=document.createElement("button");cs.className="speak";cs.textContent="הקראה";cs.onclick=function(){speak(cd.textContent)};wait.appendChild(cs);
+    state.history+=("תלמיד: "+text+"\nמורה: "+cd.textContent+"\n").slice(-6000);
   }catch(e){wait.textContent="אין חיבור לשרת, נסה שוב."}
 }
+$("shareBtn").onclick=function(){
+  var total=state.questions.length,pct=total?Math.round(state.score/total*100):0;
+  var text="למדתי למבחן עם מבחן בקלות וקיבלתי "+pct+" ("+state.score+" מתוך "+total+")! נסו גם: https://mivchan-bekalut.vercel.app";
+  window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");
+};
+function renderFlash(){
+  var f=state.flashcards[state.flashIdx];if(!f)return;
+  $("flashBox").textContent=state.flashBack?f.back:f.front;
+  $("flashPos").textContent=(state.flashIdx+1)+" מתוך "+state.flashcards.length;
+}
+$("flashBox").onclick=function(){state.flashBack=!state.flashBack;renderFlash()};
+$("flashNext").onclick=function(){state.flashIdx=(state.flashIdx+1)%state.flashcards.length;state.flashBack=false;renderFlash()};
+$("flashPrev").onclick=function(){state.flashIdx=(state.flashIdx-1+state.flashcards.length)%state.flashcards.length;state.flashBack=false;renderFlash()};
+$("flashSpeak").onclick=function(){speak($("flashBox").textContent)};
+function saveHistory(){
+  try{
+    var list=JSON.parse(localStorage.getItem("mb-history")||"[]");
+    list.unshift({date:new Date().toLocaleDateString("he-IL"),subject:state.subject||"מבחן",difficulty:state.difficulty,material:state.material,questions:state.questions,flashcards:state.flashcards});
+    localStorage.setItem("mb-history",JSON.stringify(list.slice(0,10)));
+  }catch(e){}
+}
+function loadHistory(){
+  var list=[];try{list=JSON.parse(localStorage.getItem("mb-history")||"[]")}catch(e){}
+  if(!list.length)return;
+  $("historyCard").classList.remove("hidden");
+  var box=$("historyList");box.innerHTML="";
+  list.forEach(function(item){
+    var b=document.createElement("button");b.className="hist";
+    b.textContent=item.date+" · "+item.subject+" · "+item.difficulty+" · "+item.questions.length+" שאלות";
+    b.onclick=function(){
+      state.material=item.material;state.questions=item.questions;state.flashcards=item.flashcards||[];state.subject=item.subject;state.difficulty=item.difficulty;state.idx=0;state.score=0;state.history="";
+      $("startCard").classList.add("hidden");$("historyCard").classList.add("hidden");$("doneCard").classList.add("hidden");
+      if(state.material){$("summaryText").textContent=state.material;$("summaryCard").classList.remove("hidden")}
+      $("chatCard").classList.remove("hidden");$("chatBox").innerHTML="";
+      if(state.flashcards.length){state.flashIdx=0;state.flashBack=false;$("flashCard").classList.remove("hidden");renderFlash()}
+      $("quizCard").classList.remove("hidden");renderQ();window.scrollTo({top:0,behavior:"smooth"});
+    };
+    box.appendChild(b);
+  });
+}
+loadHistory();
 $("chatSend").onclick=sendChat;
 $("chatInput").addEventListener("keydown",function(e){if(e.key==="Enter")sendChat()});
 </script>
